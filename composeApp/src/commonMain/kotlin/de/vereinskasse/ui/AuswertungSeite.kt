@@ -48,6 +48,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
 import de.vereinskasse.logik.KassenStore
+import de.vereinskasse.logik.UmsatzQuelle
+import de.vereinskasse.logik.umsaetzeAlsCsv
 import de.vereinskasse.logik.Plattform
 import de.vereinskasse.logik.abschluss
 import de.vereinskasse.logik.abschlussBerechnen
@@ -103,6 +105,24 @@ fun AuswertungSeite(store: KassenStore, plattform: Plattform, zurueck: () -> Uni
     } else null
     val tagTitel = tag?.let { " · ${tagText(it)}" } ?: ""
 
+    /** Eigene Bestellungen dieser Kasse (alle Tage) als Datei für den Kassier. */
+    fun umsatzDateiTeilen() {
+        val a = eigenerVoll ?: return
+        plattform.teileDatei(dateiname("${a.veranstaltungName}_${a.geraet}", "Umsaetze"), a.export())
+    }
+
+    /** Umsatzliste aller Kassen mit Uhrzeiten (alle Tage) für Excel. */
+    fun umsatzCsvTeilen() {
+        if (verein == null || veranstaltung == null) return
+        val quellen = listOf(UmsatzQuelle(store.daten.geraetename, veranstaltung.bestellungen)) +
+            veranstaltung.fremdAbschluesse.filter { it.enthaeltBestellungen }.map { UmsatzQuelle(it.geraet, it.bestellungen) }
+        plattform.teileDatei(
+            dateiname(veranstaltung.name, "Umsaetze", "csv"),
+            umsaetzeAlsCsv(verein, veranstaltung.name, quellen),
+            "text/csv",
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -115,21 +135,16 @@ fun AuswertungSeite(store: KassenStore, plattform: Plattform, zurueck: () -> Uni
                             IconButton(onClick = { teilenMenue = true }) { Icon(Icons.Default.Share, "Teilen") }
                             DropdownMenu(expanded = teilenMenue, onDismissRequest = { teilenMenue = false }) {
                                 DropdownMenuItem(
-                                    text = { Text("Als Text teilen (WhatsApp)") },
-                                    onClick = {
-                                        teilenMenue = false
-                                        plattform.teileText(auswertungsText(eigener, gesamt, verein, tag))
-                                    },
+                                    text = { Text("Umsatz-Datei teilen (zum Zusammenführen)") },
+                                    onClick = { teilenMenue = false; umsatzDateiTeilen() },
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Abschluss-Datei teilen (zum Zusammenführen)") },
-                                    onClick = {
-                                        teilenMenue = false
-                                        plattform.teileDatei(
-                                            dateiname("${eigenerVoll.veranstaltungName}_${eigenerVoll.geraet}", "Abschluss"),
-                                            eigenerVoll.export(),
-                                        )
-                                    },
+                                    text = { Text("Umsätze als CSV (Excel)") },
+                                    onClick = { teilenMenue = false; umsatzCsvTeilen() },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Zusammenfassung als Text (WhatsApp)") },
+                                    onClick = { teilenMenue = false; plattform.teileText(auswertungsText(eigener, gesamt, verein, tag)) },
                                 )
                             }
                         }
@@ -212,8 +227,8 @@ fun AuswertungSeite(store: KassenStore, plattform: Plattform, zurueck: () -> Uni
                 Column(Modifier.widthIn(max = 640.dp)) {
                     Abschnitt("Mehrere Kassen zusammenführen") {
                         Text(
-                            "Auf den anderen Geräten in der Auswertung über „Teilen“ die „Abschluss-Datei teilen“ wählen " +
-                                "und hierher schicken. Dann die Datei öffnen oder hier importieren.",
+                            "Auf den anderen Kassen unten in der Auswertung „Umsatz-Datei teilen“ wählen und an den Kassier " +
+                                "schicken. Der Kassier importiert die Dateien hier – oder eine Umsatzliste (CSV) aus Excel.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -240,7 +255,7 @@ fun AuswertungSeite(store: KassenStore, plattform: Plattform, zurueck: () -> Uni
                             }
                         }
                         OutlinedButton(onClick = { plattform.dateiOeffnen() }, modifier = Modifier.padding(top = 8.dp)) {
-                            Text("Abschluss-Datei importieren")
+                            Text("Umsätze importieren (Datei oder CSV)")
                         }
                     }
                     if (gesamt != null) {
@@ -255,13 +270,33 @@ fun AuswertungSeite(store: KassenStore, plattform: Plattform, zurueck: () -> Uni
                         ArtikelTabelle("Artikel aller Geräte", gesamt, verein)
                     }
                     Bestellliste(veranstaltung.copy(bestellungen = veranstaltung.bestellungen.amTag(tag)))
-                    Button(
-                        onClick = { plattform.teileText(auswertungsText(eigener, gesamt, verein, tag)) },
-                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                    ) {
-                        Icon(Icons.Default.Share, null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Auswertung per WhatsApp teilen")
+                    Abschnitt("Teilen und Exportieren") {
+                        Button(onClick = { umsatzDateiTeilen() }, modifier = Modifier.fillMaxWidth()) {
+                            Icon(Icons.Default.Share, null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Umsatz-Datei teilen (zum Zusammenführen)")
+                        }
+                        Text(
+                            "Alle Bestellungen dieser Kasse mit Uhrzeit – für den Kassier zum Importieren.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                        OutlinedButton(onClick = { umsatzCsvTeilen() }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Umsätze als CSV (Excel)")
+                        }
+                        Text(
+                            "Eine Zeile pro verkauftem Artikel mit Datum und Uhrzeit, alle Kassen und alle Tage.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                        OutlinedButton(
+                            onClick = { plattform.teileText(auswertungsText(eigener, gesamt, verein, tag)) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("Zusammenfassung als Text (WhatsApp)")
+                        }
                     }
                 }
             }

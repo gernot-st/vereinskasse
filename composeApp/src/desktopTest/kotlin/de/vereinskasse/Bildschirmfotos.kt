@@ -305,6 +305,24 @@ class Bildschirmfotos {
     }
 
     @Test
+    fun umsatzImport() {
+        val s = store(festDaten())
+        val v = s.aktiveVeranstaltung!!
+        val quellen = listOf(
+            de.vereinskasse.logik.UmsatzQuelle("Getränke-Kasse", v.bestellungen),
+            de.vereinskasse.logik.UmsatzQuelle("Kuchen-Kasse", festBestellungen(7).take(40)),
+            de.vereinskasse.logik.UmsatzQuelle("Essens-Kasse", festBestellungen(2, nurEssen = true)),
+        )
+        val csv = de.vereinskasse.logik.umsaetzeAlsCsv(s.aktiverVerein!!, v.name, quellen)
+        File("build/umsaetze_beispiel.csv").writeText(csv)
+        foto("26_umsatz_import", 412, 892) {
+            App(s, plattform, de.vereinskasse.logik.ImportDatei("Sommerfest_Umsaetze.csv", csv.encodeToByteArray()), {},
+                startSeiten = listOf(Seite.Kasse, Seite.Auswertung), dunkel = false)
+        }
+        foto("27_auswertung_teilen", 412, 4200) { App(s, plattform, null, {}, startSeiten = listOf(Seite.Kasse, Seite.Auswertung), dunkel = false) }
+    }
+
+    @Test
     fun ersterStart() {
         foto("09_erster_start", 412, 892) { App(store(AppDaten()), plattform, null, {}) }
     }

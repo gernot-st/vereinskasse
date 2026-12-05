@@ -21,7 +21,12 @@ Keine Rechnungen, kein Finanzamt, keine Cloud: Alle Daten bleiben auf dem Gerät
     Antippen zeigt die Werte einer Viertelstunde, Grafik als Bild per WhatsApp teilen
   - Kassenstand: Anfangsbestand (Wechselgeld), Soll, gezählter Ist-Bestand, Differenz
   - Per WhatsApp als Text teilen
-  - Mehrere Kassen zusammenführen (Abschluss-Datei von anderen Geräten importieren).
+  - Mehrere Kassen zusammenführen: jede Kasse teilt unten in der Auswertung die **Umsatz-Datei**
+    (alle Bestellungen mit Uhrzeit), der Kassier importiert sie.
+  - **Umsätze als CSV (Excel)**: eine Zeile pro verkauftem Artikel mit
+    `Datum;Uhrzeit;Kasse;Veranstaltung;Bestellnummer;Gruppe;Artikel;Menge;Einzelpreis;Pfand;Summe;Helfer;Storniert`
+    – alle Kassen, alle Tage. Diese Liste lässt sich auch wieder importieren (eigene Kasse wird übersprungen,
+    ein vorhandener Stand derselben Kasse ersetzt).
     Ab Version 1.1 enthält die Datei alle Bestellungen mit Uhrzeit, damit Tagesauswahl und Verlauf
     auch die anderen Kassen umfassen.
 - **Artikel als CSV für Excel** exportieren und importieren (im Verein über ⋮):

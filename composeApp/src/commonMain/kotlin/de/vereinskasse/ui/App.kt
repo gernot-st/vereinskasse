@@ -20,6 +20,7 @@ import de.vereinskasse.logik.ImportArt
 import de.vereinskasse.logik.ImportDatei
 import de.vereinskasse.logik.ImportErgebnis
 import de.vereinskasse.logik.textDekodieren
+import de.vereinskasse.logik.istUmsatzCsv
 import de.vereinskasse.logik.logoAusBase64
 import de.vereinskasse.logik.neueVeranstaltungen
 import de.vereinskasse.logik.umfangText
@@ -110,6 +111,10 @@ private fun ImportDialog(
 ) {
     val text = remember(datei) { textDekodieren(datei.bytes) }
     val istJson = text.trimStart().startsWith("{") || datei.name?.endsWith(".json", ignoreCase = true) == true
+    if (!istJson && istUmsatzCsv(text)) {
+        UmsatzCsvImportDialog(store, text, fertig)
+        return
+    }
     if (!istJson) {
         CsvImportDialog(store, text, datei.name, zielVereinId, fertig, nachKonfigImport)
         return
@@ -246,7 +251,7 @@ private fun AbschlussImportDialog(store: KassenStore, abschluss: Abschluss, fert
                 !abschluss.veranstaltungName.equals(veranstaltung.name, ignoreCase = true)
             AlertDialog(
                 onDismissRequest = fertig,
-                title = { Text("Abschluss hinzufügen?") },
+                title = { Text("Umsätze hinzufügen?") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(

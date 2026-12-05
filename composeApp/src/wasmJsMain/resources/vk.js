@@ -71,9 +71,17 @@
     },
 
     shareFile: function (name, inhalt, mime, istBase64) {
-      var datei = new File([istBase64 ? base64ZuBytes(inhalt) : inhalt], name, { type: mime });
-      var teilbar = false;
-      try { teilbar = !!(navigator.canShare && navigator.canShare({ files: [datei] })); } catch (e) {}
+      var daten = istBase64 ? base64ZuBytes(inhalt) : inhalt;
+      var datei = new File([daten], name, { type: mime });
+      var kannTeilen = function (f) {
+        try { return !!(navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) { return false; }
+      };
+      var teilbar = kannTeilen(datei);
+      if (!teilbar && !istBase64) {
+        // Chrome erlaubt z. B. keine .json-Dateien – als Textdatei teilen (die App erkennt den Inhalt beim Import)
+        var alsText = new File([daten], name.replace(/\.[^.]+$/, '') + '.txt', { type: 'text/plain' });
+        if (kannTeilen(alsText)) { datei = alsText; teilbar = true; }
+      }
       if (teilbar) {
         navigator.share({ files: [datei] }).catch(function (e) { if (e && e.name !== 'AbortError') herunterladen(datei); });
       } else herunterladen(datei);
